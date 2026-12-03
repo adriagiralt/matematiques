@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panell Professor - Mates al Pont</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <!-- LOGIN PROFESSOR -->
+    <section id="panell-login-profe" class="targeta" style="margin-top: 3rem;">
+        <h2>🧑‍🏫 Accés Docent</h2>
+        <form id="form-login-profe">
+            <div class="camp">
+                <label for="pass-profe">Contrasenya</label>
+                <input type="password" id="pass-profe" style="width: 100%; padding: 0.8rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
+            </div>
+            <button type="submit">Entrar</button>
+        </form>
+        <p id="error-login-profe" class="feedback incorrecte amagat" style="margin-top: 1rem;"></p>
+    </section>
+
+    <!-- PANELL DE CONTROL (ocult fins que fa login) -->
+    <main id="panell-control-profe" class="panell-profe amagat">
+        <!-- Barra de pestanyes compacta -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="button" id="tab-btn-partida" style="width: auto; padding: 0.5rem 1rem;">🏆 Partida en directe</button>
+                <button type="button" id="tab-btn-alumnes" style="width: auto; padding: 0.5rem 1rem; background: #cbd5e1; color: #1e293b;">👥 Gestió d'Alumnes</button>
+            </div>
+            <a href="/" class="btn-secundari-link">← Tornar a l'inici</a>
+        </div>
+
+        <!-- PESTANYA 1: PARTIDA EN DIRECTE (disseny original) -->
+        <div id="tab-contingut-partida">
+            <header class="capcalera-profe">
+                <div>
+                    <h1>🧑‍🏫 Lliga Matemàtica d'Aula</h1>
+                    <div class="controls-profe">
+                        <select id="select-tema">
+                            <option value="equacions">📐 Equacions 1r grau</option>
+                            <option value="problemes">🧠 Problemes 1r grau</option>
+                            <option value="equacions2">📈 Equacions 2n grau</option>
+                        </select>
+
+                        <select id="select-minuts">
+                            <option value="2">2 min</option>
+                            <option value="3" selected>3 min</option>
+                            <option value="5">5 min</option>
+                            <option value="10">10 min</option>
+                        </select>
+
+                        <button type="button" id="btn-obrir-sala" class="btn-profe-obrir">1. Obrir sala</button>
+                        <button type="button" id="btn-comencar-partida" class="btn-profe-start" disabled>2. Començar</button>
+                        <button type="button" id="btn-tancar-partida" class="btn-profe-tancar" disabled>Tancar</button>
+                    </div>
+                </div>
+
+                <div id="rellotge-profe" class="rellotge-gran">03:00</div>
+            </header>
+
+            <div class="graella-lligues" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="columna-lliga bronze">
+                    <h2>🥉 Bronze (<span id="comptador-lliga-1">0</span>)</h2>
+                    <ul id="llista-lliga-1" class="llista-jugadors"></ul>
+                </div>
+                <div class="columna-lliga plata">
+                    <h2>🥈 Plata (<span id="comptador-lliga-2">0</span>)</h2>
+                    <ul id="llista-lliga-2" class="llista-jugadors"></ul>
+                </div>
+                <div class="columna-lliga or">
+                    <h2>🥇 Or (<span id="comptador-lliga-3">0</span>)</h2>
+                    <ul id="llista-lliga-3" class="llista-jugadors"></ul>
+                </div>
+                <div class="columna-lliga diamant">
+                    <h2>💎 Diamant (<span id="comptador-lliga-4">0</span>)</h2>
+                    <ul id="llista-lliga-4" class="llista-jugadors"></ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- PESTANYA 2: GESTIÓ D'ALUMNES -->
+        <div id="tab-contingut-alumnes" class="amagat" style="background: white; padding: 1.5rem; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08);">
+            <h2 style="margin-top: 0;">👥 Gestió d'Alumnes (Base de Dades)</h2>
+
+            <form id="form-afegir-alumne" class="controls-profe" style="margin-bottom: 1.2rem;">
+                <input type="text" id="nou-alumne-nom" placeholder="Nom i cognom" style="padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
+                <input type="text" id="nou-alumne-classe" placeholder="Classe (ex: 2n ESO A)" style="padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
+                <select id="nou-alumne-nivell">
+                    <option value="1">🥉 Bronze</option>
+                    <option value="2">🥈 Plata</option>
+                    <option value="3">🥇 Or</option>
+                    <option value="4">💎 Diamant</option>
+                </select>
+                <button type="submit" class="btn-profe-start">➕ Afegir alumne</button>
+            </form>
+
+            <div style="max-height: 450px; overflow-y: auto; border: 1px solid #cbd5e1; border-radius: 8px;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead>
+                        <tr style="background: #f8fafc; border-bottom: 1px solid #cbd5e1;">
+                            <th style="padding: 0.6rem;">Nom</th>
+                            <th style="padding: 0.6rem;">Classe</th>
+                            <th style="padding: 0.6rem;">Lliga</th>
+                            <th style="padding: 0.6rem;">Acció</th>
+                        </tr>
+                    </thead>
+                    <tbody id="taula-alumnes-profe"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/profe.js"></script>
+</body>
+</html>

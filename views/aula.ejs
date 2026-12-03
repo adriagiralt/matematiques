@@ -1,0 +1,61 @@
+<%- include('partials/head') %>
+
+<main id="contenidor-aula" class="targeta"
+      data-alumne="<%= JSON.stringify(alumne) %>"
+      data-companys="<%= JSON.stringify(companys) %>">
+
+    <header class="capcalera-perfil">
+        <div>
+            <h2><%= alumne.nom %></h2>
+            <span class="etiqueta nivell"><%= NOMS_LLIGUES[alumne.nivell] %></span>
+        </div>
+        <div class="marcador-alumne">
+            <span id="rellotge-alumne" class="rellotge-mini">00:00</span>
+            <span class="punts-badge">⭐ <strong id="meus-punts">0</strong></span>
+        </div>
+    </header>
+
+    <!-- PANTALLA 1: SALA D'ESPERA -->
+    <section id="vista-esperant" class="caixa-equacio">
+        <h3>⏳ Sala d'espera de la Lliga</h3>
+        <p>Competeixes a la lliga <strong><%= NOMS_LLIGUES[alumne.nivell] %></strong>.</p>
+        <p id="text-tema-espera">Prepara paper i llapis, començarem de seguida!</p>
+    </section>
+
+    <!-- PANTALLA 2: EN JOC -->
+    <section id="vista-jugant" class="amagat">
+        <div class="caixa-equacio">
+            <p id="aula-instruccio" class="instruccio">Resol:</p>
+            <div id="aula-enunciat" class="enunciat">Carregant...</div>
+        </div>
+
+        <form id="form-aula" class="form-problema">
+            <div id="aula-camps" class="llista-preguntes"></div>
+
+            <label id="wrap-sense-solucio" class="opcio-sense-solucio amagat">
+                <input type="checkbox" id="check-aula-sense-solucio">
+                No té solució real
+            </label>
+
+            <button type="submit" id="btn-aula-comprovar">Comprovar</button>
+        </form>
+
+        <div id="aula-feedback" class="feedback amagat"></div>
+    </section>
+
+    <!-- PANTALLA 3: PARTIDA ACABADA -->
+    <section id="vista-acabada" class="caixa-equacio amagat">
+        <h3>🏁 Temps esgotat!</h3>
+        <p id="resum-punts-finals"></p>
+        <div id="resum-moviment-lliga" class="badge-resultat"></div>
+        <a href="/perfil" class="btn-tema-link" style="margin-top: 1rem;">Tornar al meu perfil</a>
+    </section>
+
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/equacions-motor.js"></script>
+<script src="/js/problemes-motor.js"></script>
+<script src="/js/equacions2-motor.js"></script>
+<script src="/js/aula.js"></script>
+<%- include('partials/footer') %>

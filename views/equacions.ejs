@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+
+<main id="contenidor-equacions" class="targeta" data-nivell="<%= alumne.nivell %>">
+    <header class="capcalera-perfil">
+        <div>
+            <h2>Equacions de 1r grau</h2>
+            <span class="etiqueta nivell"><%= NOMS_LLIGUES[alumne.nivell] %></span>
+        </div>
+        <a href="/perfil" class="btn-secundari-link">← Tornar al perfil</a>
+    </header>
+
+    <div class="caixa-equacio">
+        <p class="instruccio">Troba el valor de <strong>x</strong>:</p>
+        <div id="equacio-enunciat" class="enunciat">Carregant...</div>
+    </div>
+
+    <form id="form-resposta" class="form-resposta">
+        <label for="input-resposta">x =</label>
+        <input type="number" id="input-resposta" placeholder="?" required autocomplete="off">
+        <button type="submit" id="btn-comprovar">Comprovar</button>
+    </form>
+
+    <div id="feedback-missatge" class="feedback amagat"></div>
+    <button id="btn-seguent" class="btn-seguent amagat">Següent equació →</button>
+</main>
+
+<script src="/js/practica-tracker.js"></script>
+<script src="/js/equacions-motor.js"></script>
+<script src="/js/equacions-vista.js"></script>
+<%- include('partials/footer') %>

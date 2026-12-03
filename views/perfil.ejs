@@ -1,0 +1,57 @@
+<%- include('partials/head') %>
+
+<main class="targeta">
+    <header class="capcalera-perfil">
+        <div>
+            <h2><%= alumne.nom %></h2>
+            <span class="etiqueta"><%= alumne.classe %></span>
+            <span class="etiqueta nivell"><%= NOMS_LLIGUES[alumne.nivell] %></span>
+        </div>
+        <form action="/logout" method="POST">
+            <button type="submit" class="btn-secundari">Canviar d'alumne</button>
+        </form>
+    </header>
+
+    <section class="estadistiques">
+        <div class="stat-caixa">
+            <span class="stat-numero"><%= alumne.correctes_practica %></span>
+            <span class="stat-text">Encerts de pràctica</span>
+        </div>
+        <div class="stat-caixa">
+            <span class="stat-numero"><%= alumne.correctes_aula %></span>
+            <span class="stat-text">Encerts a l'aula</span>
+        </div>
+    </section>
+
+    <h3>Què vols repassar avui?</h3>
+    <div class="menu-temes">
+        <a href="/equacions" class="btn-tema-link">📐 Equacions de 1r grau</a>
+        <a href="/problemes" class="btn-tema-link">🧠 Problemes de 1r grau</a>
+        <a href="/equacions2" class="btn-tema-link">📈 Equacions de 2n grau</a>
+        <button class="btn-tema" disabled>➗ Tema 4 (Pròximament)</button>
+    </div>
+
+    <hr>
+
+    <a id="btn-partida-aula" href="/aula" class="btn-partida-desactivada">
+        🔒 Partida d'aula (Esperant el professor...)
+    </a>
+</main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const btnPartida = document.getElementById('btn-partida-aula');
+
+    socket.on('estat-actualitzat', ({ fase }) => {
+        if (fase === 'esperant' || fase === 'jugant') {
+            btnPartida.className = 'btn-partida-activa';
+            btnPartida.textContent = '🟢 Entrar a la Lliga d\'Aula!';
+        } else {
+            btnPartida.className = 'btn-partida-desactivada';
+            btnPartida.textContent = '🔒 Partida d\'aula (Esperant el professor...)';
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

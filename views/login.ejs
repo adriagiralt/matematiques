@@ -1,0 +1,30 @@
+<%- include('partials/head') %>
+
+<main class="targeta">
+    <h1>🧮 Mates al Pont</h1>
+    <p>Tria la teva classe i busca el teu nom per entrar.</p>
+
+    <form action="/login" method="POST">
+        <div class="camp">
+            <label for="select-classe">1. Classe:</label>
+            <select id="select-classe" required>
+                <option value="">-- Tria la teva classe --</option>
+                <% classes.forEach(classe => { %>
+                    <option value="<%= classe %>"><%= classe %></option>
+                <% }) %>
+            </select>
+        </div>
+
+        <div class="camp">
+            <label for="select-alumne">2. El teu nom:</label>
+            <select id="select-alumne" name="alumneId" disabled required>
+                <option value="">-- Primer tria la classe --</option>
+            </select>
+        </div>
+
+        <button type="submit" id="btn-entrar" disabled>Entrar al meu perfil</button>
+    </form>
+</main>
+
+<script src="/js/login.js"></script>
+<%- include('partials/footer') %>

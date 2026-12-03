@@ -1,0 +1,31 @@
+<%- include('partials/head') %>
+
+<main id="contenidor-problemes" class="targeta"
+      data-nivell="<%= alumne.nivell %>"
+      data-companys="<%= JSON.stringify(companys) %>">
+
+    <header class="capcalera-perfil">
+        <div>
+            <h2>Problemes de 1r grau</h2>
+            <span class="etiqueta nivell"><%= NOMS_LLIGUES[alumne.nivell] %></span>
+        </div>
+        <a href="/perfil" class="btn-secundari-link">← Tornar al perfil</a>
+    </header>
+
+    <div class="caixa-equacio">
+        <p id="problema-enunciat" class="enunciat-problema">Carregant problema...</p>
+    </div>
+
+    <form id="form-problema" class="form-problema">
+        <div id="llista-preguntes" class="llista-preguntes"></div>
+        <button type="submit" id="btn-comprovar">Comprovar</button>
+    </form>
+
+    <div id="feedback-missatge" class="feedback amagat"></div>
+    <button id="btn-seguent" class="btn-seguent amagat">Següent problema →</button>
+</main>
+
+<script src="/js/practica-tracker.js"></script>
+<script src="/js/problemes-motor.js"></script>
+<script src="/js/problemes-vista.js"></script>
+<%- include('partials/footer') %>
