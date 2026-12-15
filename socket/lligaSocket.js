@@ -1,4 +1,7 @@
 const db = require('../config/db');
+const { esProfeSocket, alumneIdSocket } = require('../middleware/auth');
+
+const TEMES_VALIDS = new Set(['equacions', 'problemes', 'equacions2']);
 
 // Estat en memòria de la partida d'aula
 let estatPartida = {
@@ -102,14 +105,18 @@ async function finalitzarPartida(io) {
             jugador.nouNivell = nouNivell;
             jugador.resultatLliga = jugador.estatPosicio;
 
-            await db.query(
-                'UPDATE alumnes SET correctes_aula = correctes_aula + ?, nivell = ? WHERE id = ?',
-                [jugador.punts, nouNivell, jugador.id]
-            );
+            try {
+                await db.query(
+                    'UPDATE alumnes SET correctes_aula = correctes_aula + ?, nivell = ? WHERE id = ?',
+                    [jugador.punts, nouNivell, jugador.id]
+                );
+            } catch (error) {
+                console.error('Error desant el resultat d\'un alumne', error);
+            }
         }
     }
 
-    io.emit('estat-actualitzat', {
+    io.to('autenticats').emit('estat-actualitzat', {
         fase: estatPartida.fase,
         tema: estatPartida.tema,
         tempsRestant: 0,
@@ -117,28 +124,37 @@ async function finalitzarPartida(io) {
     });
 }
 
-module.exports = function configurarSocket(io) {
+function configurarSocket(io) {
     io.on('connection', (socket) => {
+        const autenticat = esProfeSocket(socket) || alumneIdSocket(socket);
+        if (autenticat) socket.join('autenticats');
+
         socket.emit('estat-actualitzat', {
             fase: estatPartida.fase,
             tema: estatPartida.tema,
             tempsRestant: estatPartida.tempsRestant,
-            grups: obtenirClassificacions()
+            grups: autenticat ? obtenirClassificacions() : { 1: [], 2: [], 3: [], 4: [] }
         });
 
         // --- ACCIONS DEL PROFESSOR ---
-        socket.on('profe-obrir-sala', ({ tema, minuts }) => {
+        socket.on('profe-obrir-sala', (dades = {}) => {
+            if (!esProfeSocket(socket)) return;
+
+            const tema = dades.tema;
+            const minuts = Number(dades.minuts);
+            if (!TEMES_VALIDS.has(tema) || !Number.isInteger(minuts) || minuts < 1 || minuts > 30) return;
+
             clearInterval(intervalRellotge);
             const jugadorsActuals = estatPartida.fase === 'esperant' ? estatPartida.jugadors : {};
 
             estatPartida = {
                 fase: 'esperant',
                 tema,
-                duradaSegons: parseInt(minuts) * 60,
-                tempsRestant: parseInt(minuts) * 60,
+                duradaSegons: minuts * 60,
+                tempsRestant: minuts * 60,
                 jugadors: jugadorsActuals
             };
-            io.emit('estat-actualitzat', {
+            io.to('autenticats').emit('estat-actualitzat', {
                 fase: estatPartida.fase,
                 tema: estatPartida.tema,
                 tempsRestant: estatPartida.tempsRestant,
@@ -147,10 +163,11 @@ module.exports = function configurarSocket(io) {
         });
 
         socket.on('profe-comencar', () => {
+            if (!esProfeSocket(socket)) return;
             if (estatPartida.fase !== 'esperant') return;
             estatPartida.fase = 'jugant';
 
-            io.emit('estat-actualitzat', {
+            io.to('autenticats').emit('estat-actualitzat', {
                 fase: estatPartida.fase,
                 tema: estatPartida.tema,
                 tempsRestant: estatPartida.tempsRestant,
@@ -159,7 +176,7 @@ module.exports = function configurarSocket(io) {
 
             intervalRellotge = setInterval(() => {
                 estatPartida.tempsRestant--;
-                io.emit('tic-rellotge', estatPartida.tempsRestant);
+                io.to('autenticats').emit('tic-rellotge', estatPartida.tempsRestant);
 
                 if (estatPartida.tempsRestant <= 0) {
                     finalitzarPartida(io);
@@ -168,10 +185,11 @@ module.exports = function configurarSocket(io) {
         });
 
         socket.on('profe-tancar', () => {
+            if (!esProfeSocket(socket)) return;
             clearInterval(intervalRellotge);
             estatPartida.fase = 'tancada';
             estatPartida.jugadors = {};
-            io.emit('estat-actualitzat', {
+            io.to('autenticats').emit('estat-actualitzat', {
                 fase: 'tancada',
                 tema: estatPartida.tema,
                 tempsRestant: 0,
@@ -180,51 +198,66 @@ module.exports = function configurarSocket(io) {
         });
 
         // --- ACCIONS DELS ALUMNES ---
-        socket.on('alumne-unirse', (alumne) => {
+        // La identitat ve de la sessió del servidor, mai de les dades
+        // que envia el navegador.
+        socket.on('alumne-unirse', async () => {
             if (estatPartida.fase !== 'esperant' && estatPartida.fase !== 'jugant') return;
 
-            socket.alumneId = alumne.id;
+            const alumneId = alumneIdSocket(socket);
+            if (!alumneId) return;
 
-            if (!estatPartida.jugadors[alumne.id]) {
-                estatPartida.jugadors[alumne.id] = {
-                    id: alumne.id,
-                    nom: alumne.nom,
-                    classe: alumne.classe,
-                    nivell: alumne.nivell,
-                    punts: 0,
-                    ultimEncert: Date.now(),
-                    nouNivell: alumne.nivell,
-                    resultatLliga: 'es mante'
-                };
+            try {
+                const [rows] = await db.query(
+                    'SELECT id, nom, classe, nivell FROM alumnes WHERE id = ?',
+                    [alumneId]
+                );
+                if (rows.length === 0) return;
+
+                const alumne = rows[0];
+                socket.alumneId = alumne.id;
+
+                if (!estatPartida.jugadors[alumne.id]) {
+                    estatPartida.jugadors[alumne.id] = {
+                        id: alumne.id,
+                        nom: alumne.nom,
+                        classe: alumne.classe,
+                        nivell: alumne.nivell,
+                        punts: 0,
+                        ultimEncert: Date.now(),
+                        nouNivell: alumne.nivell,
+                        resultatLliga: 'es mante'
+                    };
+                }
+
+                socket.emit('sincronitzar-punts', estatPartida.jugadors[alumne.id].punts);
+                io.to('autenticats').emit('estat-actualitzat', {
+                    fase: estatPartida.fase,
+                    tema: estatPartida.tema,
+                    tempsRestant: estatPartida.tempsRestant,
+                    grups: obtenirClassificacions()
+                });
+            } catch (error) {
+                console.error('Error unint l\'alumne a la partida', error);
             }
-
-            socket.emit('sincronitzar-punts', estatPartida.jugadors[alumne.id].punts);
-
-            io.emit('estat-actualitzat', {
-                fase: estatPartida.fase,
-                tema: estatPartida.tema,
-                tempsRestant: estatPartida.tempsRestant,
-                grups: obtenirClassificacions()
-            });
         });
 
-        socket.on('alumne-encert', (alumneId) => {
-            if (estatPartida.fase !== 'jugant') return;
-            const jugador = estatPartida.jugadors[alumneId];
+        socket.on('alumne-encert', () => {
+            if (estatPartida.fase !== 'jugant' || !socket.alumneId) return;
+            const jugador = estatPartida.jugadors[socket.alumneId];
             if (!jugador) return;
 
             jugador.punts++;
             jugador.ultimEncert = Date.now();
-            io.emit('marcador-actualitzat', obtenirClassificacions());
+            io.to('autenticats').emit('marcador-actualitzat', obtenirClassificacions());
         });
 
-        socket.on('alumne-penalitzacio', (alumneId) => {
-            if (estatPartida.fase !== 'jugant') return;
-            const jugador = estatPartida.jugadors[alumneId];
+        socket.on('alumne-penalitzacio', () => {
+            if (estatPartida.fase !== 'jugant' || !socket.alumneId) return;
+            const jugador = estatPartida.jugadors[socket.alumneId];
             if (!jugador) return;
 
             jugador.punts = Math.max(0, jugador.punts - 1);
-            io.emit('marcador-actualitzat', obtenirClassificacions());
+            io.to('autenticats').emit('marcador-actualitzat', obtenirClassificacions());
         });
 
         socket.on('disconnect', () => {
@@ -232,9 +265,12 @@ module.exports = function configurarSocket(io) {
                 const jugador = estatPartida.jugadors[socket.alumneId];
                 if (jugador) {
                     jugador.punts = Math.max(0, jugador.punts - 1);
-                    io.emit('marcador-actualitzat', obtenirClassificacions());
+                    io.to('autenticats').emit('marcador-actualitzat', obtenirClassificacions());
                 }
             }
         });
     });
 };
+
+configurarSocket.calcularPlacesMoviment = calcularPlacesMoviment;
+module.exports = configurarSocket;

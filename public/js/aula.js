@@ -45,7 +45,7 @@ function formatarTemps(segons) {
 }
 
 // Ens unim a la sala només carregar la pàgina
-socket.emit('alumne-unirse', ALUMNE);
+socket.emit('alumne-unirse');
 
 // Recuperem els punts reals del servidor (per si l'alumne ha refrescat amb F5)
 socket.on('sincronitzar-punts', (punts) => {
@@ -147,7 +147,7 @@ document.getElementById('form-aula').addEventListener('submit', (e) => {
         if (!haFallatActual) {
             meusPunts++;
             puntsEl.textContent = meusPunts;
-            socket.emit('alumne-encert', ALUMNE.id);
+            socket.emit('alumne-encert');
             feedbackEl.textContent = '✅ +1 punt! Següent...';
         } else {
             feedbackEl.textContent = '✅ Correcte! (No suma punt per error previ). Següent...';
@@ -219,7 +219,7 @@ function penalitzarFuga(motiu) {
 
     meusPunts = Math.max(0, meusPunts - 1);
     puntsEl.textContent = meusPunts;
-    socket.emit('alumne-penalitzacio', ALUMNE.id);
+    socket.emit('alumne-penalitzacio');
 
     feedbackEl.classList.remove('amagat', 'correcte', 'incorrecte');
     feedbackEl.textContent = `⚠️ -1 punt! (${motiu})`;
