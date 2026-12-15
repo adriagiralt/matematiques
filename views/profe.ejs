@@ -6,7 +6,7 @@
     <title>Panell Professor - Mates al Pont</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
-<body>
+<body data-autenticat="<%= autenticat %>">
     <!-- LOGIN PROFESSOR -->
     <section id="panell-login-profe" class="targeta" style="margin-top: 3rem;">
         <h2>🧑‍🏫 Accés Docent</h2>
@@ -84,7 +84,7 @@
             <h2 style="margin-top: 0;">👥 Gestió d'Alumnes (Base de Dades)</h2>
 
             <form id="form-afegir-alumne" class="controls-profe" style="margin-bottom: 1.2rem;">
-                <input type="text" id="nou-alumne-nom" placeholder="Nom i cognom" style="padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
+                <input type="text" id="nou-alumne-nom" placeholder="Nom de pila" style="padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
                 <input type="text" id="nou-alumne-classe" placeholder="Classe (ex: 2n ESO A)" style="padding: 0.6rem 0.9rem; border-radius: 8px; border: 1px solid #cbd5e1;" required>
                 <select id="nou-alumne-nivell">
                     <option value="1">🥉 Bronze</option>

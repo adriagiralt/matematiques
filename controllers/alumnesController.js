@@ -1,12 +1,21 @@
+const crypto = require('crypto');
 const db = require('../config/db');
 
-// Helper per traduir nivell numèric (1..4) a nom de lliga
-const NOMS_LLIGUES = {
-    1: '🥉 Bronze',
-    2: '🥈 Plata',
-    3: '🥇 Or',
-    4: '💎 Diamant'
-};
+// Limitació senzilla d'intents de login de professor, per IP.
+// És en memòria: suficient per a una sola instància com aquesta.
+const intentsLoginProfe = new Map();
+const MAX_INTENTS_LOGIN = 10;
+const FINESTRA_LOGIN_MS = 15 * 60 * 1000;
+
+function contrasenyaCorrecta(password) {
+    const esperada = process.env.PROFE_PASS;
+    if (typeof password !== 'string' || !esperada) return false;
+
+    const rebut = Buffer.from(password);
+    const correcte = Buffer.from(esperada);
+    return rebut.length === correcte.length &&
+        crypto.timingSafeEqual(rebut, correcte);
+}
 
 // PANTALLA 1: Mostrar Login
 exports.vistaLogin = async (req, res) => {
@@ -36,15 +45,24 @@ exports.apiAlumnesPerClasse = async (req, res) => {
 
 // ACCIÓ: Processar el formulari de login i guardar sessió
 exports.ferLogin = (req, res) => {
-    const { alumneId } = req.body;
-    if (!alumneId) return res.redirect('/');
-    req.session.alumneId = parseInt(alumneId);
-    res.redirect('/perfil');
+    const alumneId = Number(req.body.alumneId);
+    if (!Number.isInteger(alumneId) || alumneId <= 0) return res.redirect('/');
+
+    // Nova sessió en entrar, per evitar fixació de sessió.
+    req.session.regenerate((error) => {
+        if (error) {
+            console.error(error);
+            return res.status(500).send('Error iniciant sessió');
+        }
+        req.session.alumneId = alumneId;
+        res.redirect('/perfil');
+    });
 };
 
 // ACCIÓ: Tancar sessió
 exports.ferLogout = (req, res) => {
     req.session.destroy(() => {
+        res.clearCookie('connect.sid');
         res.redirect('/');
     });
 };
@@ -54,7 +72,7 @@ exports.vistaPerfil = async (req, res) => {
     if (!req.session.alumneId) return res.redirect('/');
 
     try {
-        const [rows] = await db.query('SELECT * FROM alumnes WHERE id = ?', [req.session.alumneId]);
+        const [rows] = await db.query('SELECT id, nom, classe, nivell, correctes_practica, correctes_aula FROM alumnes WHERE id = ?', [req.session.alumneId]);
         if (rows.length === 0) return res.redirect('/');
 
         res.render('perfil', { alumne: rows[0] });
@@ -69,7 +87,7 @@ exports.vistaEquacions = async (req, res) => {
     if (!req.session.alumneId) return res.redirect('/');
 
     try {
-        const [rows] = await db.query('SELECT * FROM alumnes WHERE id = ?', [req.session.alumneId]);
+        const [rows] = await db.query('SELECT id, nom, classe, nivell, correctes_practica, correctes_aula FROM alumnes WHERE id = ?', [req.session.alumneId]);
         if (rows.length === 0) return res.redirect('/');
 
         res.render('equacions', { alumne: rows[0] });
@@ -101,7 +119,7 @@ exports.vistaProblemes = async (req, res) => {
     if (!req.session.alumneId) return res.redirect('/');
 
     try {
-        const [rows] = await db.query('SELECT * FROM alumnes WHERE id = ?', [req.session.alumneId]);
+        const [rows] = await db.query('SELECT id, nom, classe, nivell, correctes_practica, correctes_aula FROM alumnes WHERE id = ?', [req.session.alumneId]);
         if (rows.length === 0) return res.redirect('/');
 
         const alumne = rows[0];
@@ -122,7 +140,7 @@ exports.vistaEquacions2 = async (req, res) => {
     if (!req.session.alumneId) return res.redirect('/');
 
     try {
-        const [rows] = await db.query('SELECT * FROM alumnes WHERE id = ?', [req.session.alumneId]);
+        const [rows] = await db.query('SELECT id, nom, classe, nivell, correctes_practica, correctes_aula FROM alumnes WHERE id = ?', [req.session.alumneId]);
         if (rows.length === 0) return res.redirect('/');
 
         res.render('equacions2', { alumne: rows[0] });
@@ -142,12 +160,31 @@ exports.vistaProfe = (req, res) => {
 
 // ACCIÓ PROFE: Validar contrasenya del .env
 exports.loginProfe = (req, res) => {
-    const { password } = req.body;
-    if (password === process.env.PROFE_PASS) {
-        req.session.esProfe = true;
-        return res.json({ ok: true });
+    const clau = req.ip || 'desconeguda';
+    const ara = Date.now();
+    const intents = (intentsLoginProfe.get(clau) || [])
+        .filter((instant) => ara - instant < FINESTRA_LOGIN_MS);
+
+    if (intents.length >= MAX_INTENTS_LOGIN) {
+        intentsLoginProfe.set(clau, intents);
+        return res.status(429).json({ ok: false, error: 'Massa intents. Torna-ho a provar més tard.' });
     }
-    res.status(401).json({ ok: false });
+
+    if (!contrasenyaCorrecta(req.body.password)) {
+        intents.push(ara);
+        intentsLoginProfe.set(clau, intents);
+        return res.status(401).json({ ok: false });
+    }
+
+    intentsLoginProfe.delete(clau);
+    req.session.regenerate((error) => {
+        if (error) {
+            console.error(error);
+            return res.status(500).json({ ok: false });
+        }
+        req.session.esProfe = true;
+        res.json({ ok: true });
+    });
 };
 
 // PANTALLA 6: Vista de la Partida d'Aula en directe
@@ -155,7 +192,7 @@ exports.vistaAula = async (req, res) => {
     if (!req.session.alumneId) return res.redirect('/');
 
     try {
-        const [rows] = await db.query('SELECT * FROM alumnes WHERE id = ?', [req.session.alumneId]);
+        const [rows] = await db.query('SELECT id, nom, classe, nivell, correctes_practica, correctes_aula FROM alumnes WHERE id = ?', [req.session.alumneId]);
         if (rows.length === 0) return res.redirect('/');
 
         const alumne = rows[0];
@@ -247,13 +284,19 @@ exports.llistarAlumnesProfe = async (req, res) => {
 
 // API PROFE: Afegir un alumne nou manualment
 exports.afegirAlumneProfe = async (req, res) => {
-    const { nom, classe, nivell } = req.body;
-    if (!nom || !classe) return res.status(400).json({ error: 'Falten dades' });
+    const nom = typeof req.body.nom === 'string' ? req.body.nom.trim() : '';
+    const classe = typeof req.body.classe === 'string' ? req.body.classe.trim() : '';
+    const nivell = Number(req.body.nivell);
+
+    if (!nom || !classe || nom.length > 100 || classe.length > 100 ||
+        !Number.isInteger(nivell) || nivell < 1 || nivell > 4) {
+        return res.status(400).json({ error: 'Dades no vàlides' });
+    }
 
     try {
         await db.query(
             'INSERT INTO alumnes (nom, classe, nivell) VALUES (?, ?, ?)',
-            [nom.trim(), classe.trim(), parseInt(nivell) || 1]
+            [nom, classe, nivell]
         );
         res.json({ ok: true });
     } catch (error) {
@@ -264,7 +307,10 @@ exports.afegirAlumneProfe = async (req, res) => {
 
 // API PROFE: Eliminar un alumne de la BD
 exports.eliminarAlumneProfe = async (req, res) => {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ error: 'Id no vàlid' });
+    }
     try {
         await db.query('DELETE FROM alumnes WHERE id = ?', [id]);
         res.json({ ok: true });

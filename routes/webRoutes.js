@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const alumnesController = require('../controllers/alumnesController');
+const { requireProfe } = require('../middleware/auth');
 
 // Pàgines HTML (EJS)
 router.get('/', alumnesController.vistaLogin);
@@ -23,8 +24,8 @@ router.get('/api/alumnes/:classe', alumnesController.apiAlumnesPerClasse);
 router.post('/api/encert-practica', alumnesController.apiSumarEncert);
 router.post('/api/resultat-practica', alumnesController.registrarResultatPractica);
 
-router.get('/api/profe/alumnes', alumnesController.llistarAlumnesProfe);
-router.post('/api/profe/alumnes', alumnesController.afegirAlumneProfe);
-router.delete('/api/profe/alumnes/:id', alumnesController.eliminarAlumneProfe);
+router.get('/api/profe/alumnes', requireProfe, alumnesController.llistarAlumnesProfe);
+router.post('/api/profe/alumnes', requireProfe, alumnesController.afegirAlumneProfe);
+router.delete('/api/profe/alumnes/:id', requireProfe, alumnesController.eliminarAlumneProfe);
 
 module.exports = router;

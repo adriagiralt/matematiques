@@ -53,23 +53,36 @@ function activarPestanya(pestanya) {
 tabBtnPartida.addEventListener('click', () => activarPestanya('partida'));
 tabBtnAlumnes.addEventListener('click', () => activarPestanya('alumnes'));
 
-// Carrega la llista d'alumnes de la BD
+// Carrega la llista d'alumnes de la BD.
+// Els noms i classes es posen amb textContent, mai amb innerHTML,
+// perquè un nom amb HTML no pugui executar codi al navegador.
 async function carregarAlumnesBD() {
     const res = await fetch('/api/profe/alumnes');
+    if (!res.ok) return;
     const alumnes = await res.json();
 
-    taulaAlumnesEl.innerHTML = '';
+    taulaAlumnesEl.replaceChildren();
     alumnes.forEach(a => {
         const tr = document.createElement('tr');
         tr.style.borderBottom = '1px solid #e2e8f0';
-        tr.innerHTML = `
-            <td style="padding: 0.6rem;">${a.nom}</td>
-            <td style="padding: 0.6rem;">${a.classe}</td>
-            <td style="padding: 0.6rem;">${NOMS_LLIGUES_PROFE[a.nivell] || a.nivell}</td>
-            <td style="padding: 0.6rem;">
-                <button type="button" onclick="eliminarAlumne(${a.id}, '${a.nom.replace(/'/g, "\\'")}')" style="width: auto; background:#dc2626; color:white; padding:0.3rem 0.6rem; font-size:0.85rem;">🗑️ Eliminar</button>
-            </td>
-        `;
+
+        for (const valor of [a.nom, a.classe, NOMS_LLIGUES_PROFE[a.nivell] || a.nivell]) {
+            const td = document.createElement('td');
+            td.style.padding = '0.6rem';
+            td.textContent = valor;
+            tr.appendChild(td);
+        }
+
+        const tdAccio = document.createElement('td');
+        tdAccio.style.padding = '0.6rem';
+        const boto = document.createElement('button');
+        boto.type = 'button';
+        boto.textContent = '🗑️ Eliminar';
+        boto.style.cssText = 'width:auto;background:#dc2626;color:white;padding:0.3rem 0.6rem;font-size:0.85rem;';
+        boto.addEventListener('click', () => eliminarAlumne(a.id, a.nom));
+        tdAccio.appendChild(boto);
+        tr.appendChild(tdAccio);
+
         taulaAlumnesEl.appendChild(tr);
     });
 }
@@ -122,8 +135,13 @@ formLogin.addEventListener('submit', async (e) => {
     if (data.ok) {
         panellLogin.classList.add('amagat');
         panellControl.classList.remove('amagat');
+        // El socket es va connectar abans del login i encara no té la
+        // sessió de professor. El reconnectem perquè el servidor el
+        // reconegui com a professor.
+        socket.disconnect();
+        socket.connect();
     } else {
-        errorLogin.textContent = 'Contrasenya incorrecta';
+        errorLogin.textContent = data.error || 'Contrasenya incorrecta';
         errorLogin.classList.remove('amagat');
     }
 });
@@ -174,10 +192,12 @@ function renderitzarLligues(grups) {
             if (j.estatPosicio === 'puja') icona = '⬆️';
             else if (j.estatPosicio === 'baixa') icona = '⬇️';
 
-            li.innerHTML = `
-                <span>${index + 1}. ${icona} ${j.nom}</span>
-                <span class="punts-jugador">${j.punts}</span>
-            `;
+            const nomEl = document.createElement('span');
+            nomEl.textContent = `${index + 1}. ${icona} ${j.nom}`;
+            const puntsEl = document.createElement('span');
+            puntsEl.className = 'punts-jugador';
+            puntsEl.textContent = j.punts;
+            li.append(nomEl, puntsEl);
             ul.appendChild(li);
         });
     }
@@ -200,3 +220,9 @@ socket.on('marcador-actualitzat', (grups) => {
 socket.on('tic-rellotge', (segons) => {
     rellotgeEl.textContent = formatarTemps(segons);
 });
+// Si la sessió de professor ja existia en carregar la pàgina,
+// mostrem directament el panell.
+if (document.body.dataset.autenticat === 'true') {
+    panellLogin.classList.add('amagat');
+    panellControl.classList.remove('amagat');
+}
